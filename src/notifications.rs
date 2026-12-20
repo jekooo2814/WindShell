@@ -69,7 +69,7 @@ fn shell_logo(id: &str) -> Option<Logo> {
             ) == SIDE;
         DeleteDC(dc);
         DeleteObject(bitmap);
-        (ok && pixels.chunks_exact(4).any(|p| p[3] != 0)).then(|| Arc::from(pixels))
+        (ok && pixels.as_chunks::<4>().0.iter().any(|p| p[3] != 0)).then(|| Arc::from(pixels))
     }
 }
 
@@ -102,10 +102,9 @@ pub(super) fn decode(
         )?
         .join()?
         .DetachPixelData()?;
-    Ok(
-        (data.len() == (side * side * 4) as usize && data.chunks_exact(4).any(|p| p[3] != 0))
-            .then(|| Arc::from(&data[..])),
-    )
+    Ok((data.len() == (side * side * 4) as usize
+        && data.as_chunks::<4>().0.iter().any(|p| p[3] != 0))
+    .then(|| Arc::from(&data[..])))
 }
 #[derive(Clone, PartialEq, Eq, Default)]
 pub struct Notice {

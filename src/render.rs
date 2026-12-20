@@ -822,7 +822,7 @@ impl Canvas {
         // Blend premultiplied BGRA onto the panel before GDI downsamples it.
         let mut pixels = data.to_vec();
         let [red, green, blue, _] = bg.to_le_bytes();
-        for pixel in pixels.chunks_exact_mut(4) {
+        for pixel in pixels.as_chunks_mut::<4>().0 {
             let inverse = 255 - u16::from(pixel[3]);
             for (dst, channel) in pixel.iter_mut().zip([blue, green, red]) {
                 *dst = dst.saturating_add(((u16::from(channel) * inverse + 127) / 255) as u8);
