@@ -47,7 +47,7 @@ The launcher also opens from the Windbar menu. It refreshes on open and every tw
 | <img src="docs/images/calendar.png" width="336" alt="Monthly calendar with the selected day and a 30-minute focus timer"> | <img src="docs/images/network.png" width="348" alt="Wi-Fi and Bluetooth controls, signal quality and network settings"> |
 
 - **System meters** show CPU, GPU and memory usage as percentages or color-coded bars. Temperature readings depend on available sensors.
-- **Media controls** follow the active Windows media session. Paused tracks stay visible. The volume slider controls the matched application. Seeking, shuffle, repeat and equalizer access depend on the player.
+- **Media controls** follow the active Windows media session. Paused tracks stay visible. The volume slider controls the matched application. Seeking, shuffle, repeat and equalizer access depend on the player. [Check player compatibility](docs/MEDIA_PLAYERS.md).
 - **Notifications** mirror Windows notifications with permission. Opening the panel resets the Windbar badge. Dismissing a notification also removes it from Windows.
 - **Quick controls** let you choose audio devices, connect to Wi-Fi, pair Bluetooth devices and adjust supported laptop displays. Keyboard lighting and fan profiles depend on hardware and vendor software.
 - **Calendar** opens from the clock. Select a focus duration or use the local countdown when Windows Focus is unavailable.
