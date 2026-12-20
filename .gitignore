@@ -1,0 +1,4 @@
+/target/
+/windbar.toml
+/windbar.toml.*.tmp
+/windbar-taskbar-*.dll

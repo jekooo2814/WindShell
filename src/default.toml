@@ -1,0 +1,28 @@
+# Логические пиксели при масштабе 100%
+height = 32
+font_size = 14
+gap = 16
+interval_ms = 2000
+animation_ms = 140
+hover_ms = 80
+widget_animation_ms = 220
+background = "#101116"
+foreground = "#b9c1cf"
+accent = "#bca8fa"
+left = ["menu", "cpu", "gpu", "ram"]
+right = ["clock", "network", "sound", "battery", "bell"]
+# CPU, GPU, RAM
+load_bars = [false, false, false]
+temperatures = [false, false, false]
+date = "short"
+time = "h24"
+weekday = false
+seconds = false
+music = true
+music_transparency = 0
+music_artist = true
+music_modes = true
+music_volume = true
+# Нижняя панель задач Windows
+taskbar_transparency = 0
+taskbar_zoom = 0
