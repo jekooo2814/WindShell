@@ -12,20 +12,21 @@ const H: i32 = 532;
 const ITEMS: [Item; 9] = [Menu, Cpu, Gpu, Ram, Clock, Network, Sound, Battery, Bell];
 fn title(i: Item) -> &'static str {
     match i {
-        Menu => "Меню",
-        Cpu => "Процессор",
-        Gpu => "Видеокарта",
-        Ram => "Оперативная память",
-        Clock => "Дата и время",
-        Network => "Сеть и подключения",
-        Sound => "Звук",
-        Battery => "Батарея",
-        Bell => "Уведомления",
-        Music => "Музыка",
+        Menu => crate::i18n::menu(),
+        Cpu => crate::i18n::processor(),
+        Gpu => crate::i18n::graphics_card(),
+        Ram => crate::i18n::ram_widget(),
+        Clock => crate::i18n::date_time(),
+        Network => crate::i18n::network_connections(),
+        Sound => crate::i18n::sound(),
+        Battery => crate::i18n::battery(),
+        Bell => crate::i18n::notifications(),
+        Music => crate::i18n::music(),
     }
 }
 #[derive(Clone, Copy, PartialEq)]
 enum Action {
+    Language(crate::i18n::Language),
     Tab(usize),
     DateFormat(config::Date),
     TimeFormat(config::Time),
@@ -76,6 +77,7 @@ impl Editor {
     fn edit(&mut self, a: Action) {
         let c = &mut self.draft;
         match a {
+            Language(lang) => c.language = lang,
             Tab(i) => {
                 self.tab = i;
                 if i == 4 {
@@ -213,7 +215,7 @@ unsafe fn run(h: HWND, a: Action) {
                 MODAL.set(true);
                 MessageBoxW(
                     h,
-                    wide(&format!("Не удалось сохранить настройки.\n{e}")).as_ptr(),
+                    wide(&crate::i18n::save_error(e)).as_ptr(),
                     w!("Windbar"),
                     MB_ICONWARNING,
                 );
@@ -324,7 +326,7 @@ pub(super) unsafe fn panel(dc: HDC, r: RECT) {
     let dpi = ((r.right * 96 + W / 2) / W).max(1) as u32;
     let cv = Canvas::new(dc, dpi, 14);
     cv.fill(r, BG, 0);
-    EDITOR.with_borrow_mut(|e| draw(&cv, e));
+    EDITOR.with_borrow_mut(|e| crate::i18n::preview(e.draft.language, || draw(&cv, e)));
 }
 unsafe fn draw(cv: &Canvas, e: &mut Editor) {
     let c = &e.draft;
@@ -352,13 +354,13 @@ unsafe fn draw(cv: &Canvas, e: &mut Editor) {
         e.hits.push((bounds, a));
     };
     for (pos, (i, label)) in [
-        (0, "Вид"),
-        (1, "Виджеты"),
-        (3, "Часы"),
-        (4, "Нагрузка"),
-        (2, "Анимации"),
-        (5, "Музыка"),
-        (6, "Панель задач"),
+        (0, crate::i18n::style()),
+        (1, crate::i18n::widgets()),
+        (3, crate::i18n::clock()),
+        (4, crate::i18n::metrics()),
+        (2, crate::i18n::motion()),
+        (5, crate::i18n::music()),
+        (6, crate::i18n::taskbar()),
     ]
     .into_iter()
     .enumerate()
@@ -410,7 +412,7 @@ unsafe fn draw(cv: &Canvas, e: &mut Editor) {
         }
         small.text(
             r(36, 68, 540, 26),
-            "Предпросмотр при наведении",
+            crate::i18n::preview_on_hover(),
             TEXT,
             false,
             DT_LEFT,
@@ -444,13 +446,13 @@ unsafe fn draw(cv: &Canvas, e: &mut Editor) {
     }
     if e.tab == 6 {
         for (y, label, value, max) in [
-            (192, "Прозрачность фона", c.taskbar_transparency, 100u8),
             (
-                296,
-                "Увеличение значков при наведении",
-                c.taskbar_zoom,
-                40u8,
+                192,
+                crate::i18n::background_transparency(),
+                c.taskbar_transparency,
+                100u8,
             ),
+            (296, crate::i18n::icon_zoom_on_hover(), c.taskbar_zoom, 40u8),
         ] {
             let action = |v| {
                 if max == 100 {
@@ -483,8 +485,8 @@ unsafe fn draw(cv: &Canvas, e: &mut Editor) {
                 let v = max / 4 * i;
                 let name = match (v, max) {
                     (0, 100) => "Windows".into(),
-                    (0, _) => "Выкл.".into(),
-                    (100, _) => "Без фона".into(),
+                    (0, _) => crate::i18n::off_short().into(),
+                    (100, _) => crate::i18n::transparent().into(),
                     _ => format!("{v}%"),
                 };
                 button(
@@ -498,7 +500,7 @@ unsafe fn draw(cv: &Canvas, e: &mut Editor) {
         }
         small.text(
             r(26, 398, 614, 26),
-            "Эффекты подключают модуль Windbar к Проводнику через XAML Diagnostics.",
+            crate::i18n::taskbar_help(),
             SUB,
             false,
             DT_LEFT,
@@ -508,7 +510,7 @@ unsafe fn draw(cv: &Canvas, e: &mut Editor) {
         cv.fill(r(20, 192, 624, 50), CARD, p(7));
         cv.text(
             r(36, 192, 380, 50),
-            "Прозрачность мини-плеера",
+            crate::i18n::mini_player_transparency(),
             TEXT,
             false,
             DT_LEFT,
@@ -530,9 +532,17 @@ unsafe fn draw(cv: &Canvas, e: &mut Editor) {
             }
         }
         for (i, (label, a, on)) in [
-            ("Исполнитель на панели", Artist, c.music_artist),
-            ("Повтор и перемешивание", Modes, c.music_modes),
-            ("Громкость приложения и эквалайзер", Volume, c.music_volume),
+            (
+                crate::i18n::show_artist_on_the_bar(),
+                Artist,
+                c.music_artist,
+            ),
+            (crate::i18n::repeat_and_shuffle(), Modes, c.music_modes),
+            (
+                crate::i18n::app_volume_and_equalizer(),
+                Volume,
+                c.music_volume,
+            ),
         ]
         .into_iter()
         .enumerate()
@@ -543,9 +553,9 @@ unsafe fn draw(cv: &Canvas, e: &mut Editor) {
             button(
                 r(490, y + 9, 140, 32),
                 if on {
-                    "Показано"
+                    crate::i18n::shown()
                 } else {
-                    "Скрыто"
+                    crate::i18n::hidden()
                 },
                 a,
                 on,
@@ -554,7 +564,7 @@ unsafe fn draw(cv: &Canvas, e: &mut Editor) {
         }
         small.text(
             r(26, 417, 616, 30),
-            "Перемотка, повтор и перемешивание доступны, если их поддерживает плеер.",
+            crate::i18n::playback_help(),
             SUB,
             false,
             DT_LEFT,
@@ -562,10 +572,10 @@ unsafe fn draw(cv: &Canvas, e: &mut Editor) {
     } else if e.tab == 3 {
         use config::{Date, Time};
         for (y, title) in [
-            (190, "Дата"),
-            (252, "Время"),
-            (314, "День недели"),
-            (376, "Секунды"),
+            (190, crate::i18n::date()),
+            (252, crate::i18n::time()),
+            (314, crate::i18n::weekday()),
+            (376, crate::i18n::seconds()),
         ] {
             cv.fill(r(20, y, 624, 56), CARD, p(7));
             cv.text(r(36, y, 140, 56), title, TEXT, false, DT_LEFT);
@@ -574,7 +584,7 @@ unsafe fn draw(cv: &Canvas, e: &mut Editor) {
         for (i, (mode, name)) in [
             (
                 Date::Short,
-                format!("{} {}", now.wDay, MONTH[now.wMonth as usize - 1]),
+                format!("{} {}", now.wDay, short_month(c, now.wMonth)),
             ),
             (Date::Numeric, format!("{:02}.{:02}", now.wDay, now.wMonth)),
             (
@@ -585,7 +595,7 @@ unsafe fn draw(cv: &Canvas, e: &mut Editor) {
                 Date::Iso,
                 format!("{}-{:02}-{:02}", now.wYear, now.wMonth, now.wDay),
             ),
-            (Date::Hidden, "Скрыть".into()),
+            (Date::Hidden, crate::i18n::hide().into()),
         ]
         .into_iter()
         .enumerate()
@@ -599,9 +609,9 @@ unsafe fn draw(cv: &Canvas, e: &mut Editor) {
             );
         }
         for (i, (mode, name)) in [
-            (Time::H24, "24 часа"),
-            (Time::H12, "12 часов"),
-            (Time::Hidden, "Скрыть"),
+            (Time::H24, crate::i18n::format_24_hour()),
+            (Time::H12, crate::i18n::format_12_hour()),
+            (Time::Hidden, crate::i18n::hide()),
         ]
         .into_iter()
         .enumerate()
@@ -621,9 +631,9 @@ unsafe fn draw(cv: &Canvas, e: &mut Editor) {
             button(
                 r(514, y, 117, 34),
                 if on {
-                    "Включено"
+                    crate::i18n::on()
                 } else {
-                    "Выключено"
+                    crate::i18n::off()
                 },
                 a,
                 on,
@@ -632,9 +642,9 @@ unsafe fn draw(cv: &Canvas, e: &mut Editor) {
         }
     } else if e.tab == 4 {
         for (x, label) in [
-            (36, "Показатель"),
-            (202, "Отображение нагрузки"),
-            (484, "Температура"),
+            (36, crate::i18n::metric()),
+            (202, crate::i18n::usage_display()),
+            (484, crate::i18n::temperature()),
         ] {
             small.text(r(x, 185, 208, 27), label, SUB, false, DT_LEFT);
         }
@@ -643,18 +653,19 @@ unsafe fn draw(cv: &Canvas, e: &mut Editor) {
             let y = 216 + i as i32 * 64;
             cv.fill(r(20, y, 624, 58), CARD, p(7));
             bold.text(r(36, y, 62, 58), label, TEXT, false, DT_LEFT);
-            let reading = sensors[i].map_or_else(|| "Нет данных".into(), |v| format!("{v} °C"));
+            let reading =
+                sensors[i].map_or_else(|| crate::i18n::no_data().into(), |v| format!("{v} °C"));
             small.text(r(98, y, 98, 58), &reading, SUB, false, DT_LEFT);
             button(
                 r(202, y + 12, 112, 34),
-                "Проценты",
+                crate::i18n::percent(),
                 BarMode(i, false),
                 !c.load_bars[i],
                 false,
             );
             button(
                 r(320, y + 12, 112, 34),
-                "Полоса",
+                crate::i18n::bar(),
                 BarMode(i, true),
                 c.load_bars[i],
                 false,
@@ -663,22 +674,26 @@ unsafe fn draw(cv: &Canvas, e: &mut Editor) {
             button(
                 r(484, y + 12, 146, 34),
                 if on {
-                    "Показана"
+                    crate::i18n::shown_temperature()
                 } else {
-                    "Скрыта"
+                    crate::i18n::hidden_temperature()
                 },
                 Degrees(i),
                 on,
                 false,
             );
         }
-        for (x, v, name) in [(30, 20, "До 60%"), (154, 60, "60–84%"), (280, 85, "От 85%")] {
+        for (x, v, name) in [
+            (30, 20, crate::i18n::below_60()),
+            (154, 60, "60–84%"),
+            (280, 85, crate::i18n::high_load()),
+        ] {
             cv.fill(r(x, 420, 12, 12), load_color(v), p(6));
             small.text(r(x + 19, 412, 92, 28), name, SUB, false, DT_LEFT);
         }
         small.text(
             r(30, 440, 607, 22),
-            "Нет данных — проверьте датчики в LibreHardwareMonitor или OpenHardwareMonitor.",
+            crate::i18n::sensor_help(),
             SUB,
             false,
             DT_LEFT,
@@ -688,19 +703,19 @@ unsafe fn draw(cv: &Canvas, e: &mut Editor) {
             (
                 0,
                 &[
-                    "Высота панели",
-                    "Размер шрифта",
-                    "Расстояние между виджетами",
-                    "Обновление показателей",
+                    crate::i18n::bar_height(),
+                    crate::i18n::font_size(),
+                    crate::i18n::widget_spacing(),
+                    crate::i18n::refresh_interval(),
                 ][..],
             )
         } else {
             (
                 4,
                 &[
-                    "Появление подробностей",
-                    "Открытие и закрытие виджетов",
-                    "Подсветка при наведении",
+                    crate::i18n::show_details(),
+                    crate::i18n::open_and_close_widgets(),
+                    crate::i18n::hover_highlight(),
                 ][..],
             )
         };
@@ -711,7 +726,11 @@ unsafe fn draw(cv: &Canvas, e: &mut Editor) {
             let (v, min, max, _) = number(c, i);
             cv.fill(r(20, y, 624, row - 4), CARD, p(7));
             cv.text(r(36, y, 370, row - 4), label, TEXT, false, DT_LEFT);
-            let unit = if i < 3 { "пкс" } else { "мс" };
+            let unit = if i < 3 {
+                crate::i18n::px()
+            } else {
+                crate::i18n::ms()
+            };
             cv.text(
                 r(486, y, 108, row - 4),
                 &format!("{v} {unit}"),
@@ -730,9 +749,9 @@ unsafe fn draw(cv: &Canvas, e: &mut Editor) {
         }
         if e.tab == 0 {
             for (i, (label, color)) in [
-                ("Фон", c.background),
-                ("Текст", c.foreground),
-                ("Акцент", c.accent),
+                (crate::i18n::background(), c.background),
+                (crate::i18n::text(), c.foreground),
+                (crate::i18n::accent(), c.accent),
             ]
             .into_iter()
             .enumerate()
@@ -752,14 +771,14 @@ unsafe fn draw(cv: &Canvas, e: &mut Editor) {
         } else {
             bold.text(
                 r(25, 389, 614, 27),
-                "Отключение анимаций",
+                crate::i18n::disable_animations(),
                 TEXT,
                 false,
                 DT_LEFT,
             );
             cv.text(
                 r(25, 419, 614, 24),
-                "Установите «Появление подробностей» на 0 мс, чтобы отключить все эффекты.",
+                crate::i18n::animation_help(),
                 SUB,
                 false,
                 DT_LEFT,
@@ -768,16 +787,22 @@ unsafe fn draw(cv: &Canvas, e: &mut Editor) {
     } else {
         small.text(
             r(24, 60, 614, 31),
-            "Порядок внутри каждой группы соответствует расположению на панели слева направо.",
+            crate::i18n::widget_order_help(),
             SUB,
             false,
             DT_LEFT,
         );
         cv.fill(r(20, 93, 624, 34), CARD, p(6));
-        cv.text(r(35, 93, 133, 34), "Музыка", TEXT, false, DT_LEFT);
+        cv.text(
+            r(35, 93, 133, 34),
+            crate::i18n::music(),
+            TEXT,
+            false,
+            DT_LEFT,
+        );
         small.text(
             r(168, 93, 320, 34),
-            "По центру при воспроизведении и на паузе",
+            crate::i18n::centered_while_playing_or_paused(),
             SUB,
             false,
             DT_LEFT,
@@ -785,9 +810,9 @@ unsafe fn draw(cv: &Canvas, e: &mut Editor) {
         button(
             r(503, 96, 129, 28),
             if c.music {
-                "Включена"
+                crate::i18n::enabled()
             } else {
-                "Скрыта"
+                crate::i18n::hidden_temperature()
             },
             ShowMusic,
             c.music,
@@ -814,7 +839,14 @@ unsafe fn draw(cv: &Canvas, e: &mut Editor) {
             } else {
                 2
             };
-            for (k, name) in ["Слева", "Справа", "Скрыть"].iter().enumerate() {
+            for (k, name) in [
+                crate::i18n::left(),
+                crate::i18n::right(),
+                crate::i18n::hide(),
+            ]
+            .iter()
+            .enumerate()
+            {
                 let b = r(259 + k as i32 * 90, y + 3, 85, 28);
                 if k == 2 && side != 2 && c.left.len() + c.right.len() == 1 {
                     cv.text(b, name, SUB, false, DT_CENTER);
@@ -834,13 +866,47 @@ unsafe fn draw(cv: &Canvas, e: &mut Editor) {
         }
     }
     cv.fill(r(20, 469, 624, 1), BTN, 0);
-    button(r(20, 483, 169, 35), "По умолчанию", Reset, false, false);
-    button(r(387, 483, 117, 35), "Отмена", Cancel, false, false);
-    button(r(514, 483, 130, 35), "Применить", Save, true, false);
+    use crate::i18n::Language::{Auto, En, Ru};
+    for (x, width, lang, label) in [
+        (201, 66, Auto, "Auto"),
+        (272, 49, En, "EN"),
+        (326, 49, Ru, "RU"),
+    ] {
+        button(
+            r(x, 483, width, 35),
+            label,
+            Language(lang),
+            c.language == lang,
+            false,
+        );
+    }
+    button(
+        r(20, 483, 169, 35),
+        crate::i18n::defaults(),
+        Reset,
+        false,
+        false,
+    );
+    button(
+        r(387, 483, 117, 35),
+        crate::i18n::cancel(),
+        Cancel,
+        false,
+        false,
+    );
+    button(
+        r(514, 483, 130, 35),
+        crate::i18n::apply(),
+        Save,
+        true,
+        false,
+    );
 }
 #[test]
 fn edit_layout() {
     let mut e = Editor::new();
+    e.edit(Language(crate::i18n::Language::En));
+    assert_eq!(e.draft.language, crate::i18n::Language::En);
     e.edit(TaskbarOpacity(100));
     e.edit(TaskbarZoom(25));
     assert_eq!(

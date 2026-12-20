@@ -49,17 +49,17 @@ pub unsafe fn start() {
 pub fn status() -> &'static str {
     let c = config();
     if style(&c) == 0 {
-        return "Сейчас используется оформление Windows";
+        return crate::i18n::using_the_windows_taskbar_style();
     }
     let flags = unsafe { GetPropW(ROOT.get(), STATUS) } as usize;
     if flags == 0 {
-        "Нет связи с панелью задач Windows"
+        crate::i18n::cannot_reach_the_windows_taskbar()
     } else if c.taskbar_transparency > 0 && flags & 2 == 0 {
-        "Фон панели недоступен в этой сборке Windows"
+        crate::i18n::background_unavailable()
     } else if c.taskbar_zoom > 0 && flags & 4 == 0 {
-        "Увеличение значков недоступно в этой сборке Windows"
+        crate::i18n::zoom_unavailable()
     } else {
-        "Оформление Windbar активно"
+        crate::i18n::windbar_styling_is_active()
     }
 }
 fn connect(pid: u32) -> std::io::Result<()> {

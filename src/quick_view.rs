@@ -73,12 +73,12 @@ impl Panel<'_> {
     }
     unsafe fn menu(&self, m: &mut Model) {
         for (id, y, icon, text) in [
-            (1, 8, "\u{e9d9}", "Диспетчер задач"),
-            (2, 44, "\u{e713}", "Параметры Windows"),
-            (3, 91, "\u{e713}", "Настройки Windbar"),
-            (4, 127, "\u{e72c}", "Перечитать настройки"),
+            (1, 8, "\u{e9d9}", crate::i18n::task_manager()),
+            (2, 44, "\u{e713}", crate::i18n::windows_settings()),
+            (3, 91, "\u{e713}", crate::i18n::windbar_settings()),
+            (4, 127, "\u{e72c}", crate::i18n::reload_settings()),
             (6, 163, "\u{e8a9}", "Desktop Launcher"),
-            (5, 210, "\u{e7e8}", "Закрыть панель"),
+            (5, 210, "\u{e7e8}", crate::i18n::exit_windbar()),
         ] {
             self.row(m, self.r(8, y, 238, 36), icon, text, Action::Menu(id))
         }
@@ -174,7 +174,7 @@ impl Panel<'_> {
         }
         self.small.text(
             self.r(19, h - 42, 189, 32),
-            &format!("Параметры {name}"),
+            &crate::i18n::settings_for(name),
             self.c.accent,
             false,
             DT_LEFT,
@@ -183,13 +183,13 @@ impl Panel<'_> {
         self.cv.fill(self.r(14, h - 49, 320, 1), CARD, 0);
         if radio == Some(false) || count == 0 {
             let msg = if radio == Some(false) {
-                "Выключено"
-            } else if !p.notice.is_empty() {
-                p.notice
+                crate::i18n::off()
+            } else if p.notice != picker::Notice::None {
+                p.notice.text()
             } else if bt {
-                "Устройства не найдены"
+                crate::i18n::no_devices_found()
             } else {
-                "Нет доступных сетей"
+                crate::i18n::no_networks_available()
             };
             self.icon(
                 self.r(140, 90, 68, 34),
@@ -199,12 +199,12 @@ impl Panel<'_> {
             self.cv
                 .text(self.r(12, 132, 324, 30), msg, SOFT, false, DT_CENTER);
             if !p.busy && radio != Some(false) {
-                if !bt && p.notice.contains("геолокации") {
+                if !bt && p.notice == picker::Notice::LocationRequired {
                     self.row(
                         m,
                         self.r(16, 177, 316, 40),
                         "\u{e81d}",
-                        "Доступ к геолокации",
+                        crate::i18n::location_access(),
                         Settings("ms-settings:privacy-location"),
                     );
                 }
@@ -213,19 +213,19 @@ impl Panel<'_> {
                     self.r(16, 225, 316, 40),
                     if bt { "\u{e710}" } else { "\u{e701}" },
                     if bt {
-                        "Добавить устройство"
+                        crate::i18n::add_device()
                     } else {
-                        "Сети в Windows"
+                        crate::i18n::windows_networks()
                     },
                     Settings(if bt { uri } else { "ms-availablenetworks:" }),
                 );
             }
             return;
         }
-        if !p.notice.is_empty() {
+        if p.notice != picker::Notice::None {
             self.small.text(
                 self.r(148, 7, 131, 38),
-                p.notice,
+                p.notice.text(),
                 SOFT,
                 false,
                 DT_END_ELLIPSIS,
@@ -251,9 +251,9 @@ impl Panel<'_> {
                     .fill(self.r(10, y + 11, 3, 23), self.c.accent, round(2))
             }
             let main = if e.connected {
-                "Подключено"
+                crate::i18n::connected()
             } else {
-                "Сопряжено"
+                crate::i18n::paired()
             };
             let (icon, status) = match &e.target {
                 Target::Wifi { secure, .. } => {
@@ -263,9 +263,9 @@ impl Panel<'_> {
                         ..Default::default()
                     });
                     let security = if *secure {
-                        "Защищено"
+                        crate::i18n::secured()
                     } else {
-                        "Открытая сеть"
+                        crate::i18n::open_network()
                     };
                     (
                         signal,
@@ -282,7 +282,7 @@ impl Panel<'_> {
                     if *paired {
                         main
                     } else {
-                        "Доступно для сопряжения"
+                        crate::i18n::available_to_pair()
                     }
                     .into(),
                 ),
@@ -314,11 +314,11 @@ impl Panel<'_> {
             if selected {
                 let a = e.system().map(Settings).unwrap_or_else(|| Apply(e.clone()));
                 let label = match &e.target {
-                    Target::Peripheral(_, true) => "Управление в Windows",
-                    Target::Peripheral(_, false) => "Сопряжение",
-                    _ if e.connected => "Отключиться",
-                    _ if e.system().is_some() => "Подключить в Windows",
-                    _ => "Подключиться",
+                    Target::Peripheral(_, true) => crate::i18n::manage_in_windows(),
+                    Target::Peripheral(_, false) => crate::i18n::pair(),
+                    _ if e.connected => crate::i18n::disconnect(),
+                    _ if e.system().is_some() => crate::i18n::connect_in_windows(),
+                    _ => crate::i18n::connect(),
                 };
                 let r = self.r(141, y + 49, 186, 31);
                 let hot = m.hover.as_ref() == Some(&a);
@@ -327,7 +327,7 @@ impl Panel<'_> {
                 self.cv.text(
                     r,
                     if p.busy {
-                        "Подождите…"
+                        crate::i18n::please_wait()
                     } else {
                         label
                     },
@@ -347,7 +347,7 @@ impl Panel<'_> {
             self.picker(m, bounds);
             return;
         }
-        self.heading("Сеть и подключения");
+        self.heading(crate::i18n::network_connections());
         let n = &m.net;
         let refresh = self.r(294, 11, 36, 34);
         if m.hover == Some(Refresh) {
@@ -411,11 +411,14 @@ impl Panel<'_> {
             m.hits.push((self.r(x + 106, 55, 47, 49), settings));
             let name = if bt { "Bluetooth" } else { "Wi-Fi" };
             let sub = match state {
-                Some(false) => "Выключено",
-                None => "Параметры",
-                Some(true) if bt => n.devices.first().map_or("Нет подключений", String::as_str),
+                Some(false) => crate::i18n::off(),
+                None => crate::i18n::settings(),
+                Some(true) if bt => n
+                    .devices
+                    .first()
+                    .map_or(crate::i18n::no_devices_connected(), String::as_str),
                 Some(true) if n.kind == "Wi-Fi" && !n.name.is_empty() => &n.name,
-                _ => "Нет подключения",
+                _ => crate::i18n::not_connected(),
             };
             self.cv
                 .text(self.r(x, 108, 153, 22), name, WHITE, false, DT_CENTER);
@@ -438,9 +441,9 @@ impl Panel<'_> {
         );
         self.icon(self.r(23, 161, 36, 68), quick::wifi(n), self.c.accent);
         let status = if n.online {
-            "Интернет"
+            crate::i18n::internet()
         } else {
-            "Без интернета"
+            crate::i18n::no_internet()
         };
         let signal = if let Some(q) = n.quality {
             format!("   ·   {q}%")
@@ -451,15 +454,15 @@ impl Panel<'_> {
         };
         self.text(
             self.r(65, 169, 255, 24),
-            &format!("{}   ·   {status}{signal}", n.kind),
+            &format!("{}   ·   {status}{signal}", n.label()),
             WHITE,
         );
         let detail = if n.failed {
-            "Доступ к переключателю ограничен".into()
+            crate::i18n::access_to_this_switch_is().into()
         } else if let Some((rx, tx)) = n.rates {
-            format!("Приём {}   ·   Передача {} Мбит/с", rx / 1000, tx / 1000)
+            crate::i18n::link_speed(rx / 1000, tx / 1000)
         } else if n.name.is_empty() {
-            "Выбрать сеть".into()
+            crate::i18n::choose_a_network().into()
         } else {
             n.name.clone()
         };
@@ -484,7 +487,7 @@ impl Panel<'_> {
                 16,
                 289,
                 "\u{e709}",
-                "Самолёт",
+                crate::i18n::airplane(),
                 "ms-settings:network-airplanemode",
             ),
             (179, 289, "\u{e705}", "VPN", "ms-settings:network-vpn"),
@@ -492,14 +495,14 @@ impl Panel<'_> {
                 16,
                 337,
                 "\u{e88a}",
-                "Хот-спот",
+                crate::i18n::hotspot(),
                 "ms-settings:network-mobilehotspot",
             ),
             (
                 179,
                 337,
                 "\u{e713}",
-                "Параметры",
+                crate::i18n::settings(),
                 "ms-settings:network-status",
             ),
         ] {
@@ -509,8 +512,11 @@ impl Panel<'_> {
     unsafe fn sound(&self, m: &mut Model, bounds: RECT) {
         let p = |v| px(v, self.cv.dpi);
         let h = bounds.bottom * 96 / self.cv.dpi as i32;
-        self.heading("Звук");
-        for (i, x, label) in [(0, 16, "Вывод"), (1, 179, "Микрофон")] {
+        self.heading(crate::i18n::sound());
+        for (i, x, label) in [
+            (0, 16, crate::i18n::output()),
+            (1, 179, crate::i18n::microphone()),
+        ] {
             let r = self.r(x, 54, 153, 34);
             let active = m.tab == i;
             self.cv.fill(
@@ -540,9 +546,7 @@ impl Panel<'_> {
         let current = channel.devices.iter().find(|d| d.id == channel.current);
         self.text(
             self.r(20, 98, 308, 26),
-            current.map_or("Нет активного устройства", |d| {
-                &d.name
-            }),
+            current.map_or(crate::i18n::no_active_device(), |d| &d.name),
             WHITE,
         );
         let mute = self.r(15, 129, 33, 32);
@@ -568,9 +572,9 @@ impl Panel<'_> {
         m.rows = ((h - 238) / 38).max(1) as usize;
         m.first = m.first.min(count.saturating_sub(m.rows));
         let header = if m.audio.failed {
-            "Проверьте параметры звука".into()
+            crate::i18n::check_sound_settings().into()
         } else {
-            format!("Устройства   ·   {count}")
+            crate::i18n::devices(count)
         };
         self.small
             .text(self.r(20, 165, 233, 27), &header, SOFT, false, DT_LEFT);
@@ -626,14 +630,14 @@ impl Panel<'_> {
             m,
             self.r(16, h - 44, 153, 36),
             "\u{e9e9}",
-            "Микшер",
+            crate::i18n::mixer(),
             Settings("ms-settings:apps-volume"),
         );
         self.row(
             m,
             self.r(179, h - 44, 153, 36),
             "\u{e713}",
-            "Параметры",
+            crate::i18n::settings(),
             Settings("ms-settings:sound"),
         );
     }
@@ -719,9 +723,9 @@ impl Panel<'_> {
             self.small.text(
                 self.r(89, 8, 243, 19),
                 if t.playing {
-                    "Сейчас играет"
+                    crate::i18n::now_playing()
                 } else {
-                    "На паузе"
+                    crate::i18n::paused()
                 },
                 self.c.accent,
                 false,
@@ -886,21 +890,21 @@ impl Panel<'_> {
         });
     }
     unsafe fn power(&self, m: &mut Model) {
-        self.heading("Питание");
+        self.heading(crate::i18n::power());
         if let Some(b) = m.battery {
             let pct = percent(b.percent.map(u32::from));
             let label = if b.charging {
-                "Заряжается"
+                crate::i18n::charging()
             } else if b.plugged {
-                "От сети"
+                crate::i18n::plugged_in()
             } else {
-                "От батареи"
+                crate::i18n::on_battery()
             };
             self.cv.battery(self.r(20, 55, 24, 30), b, self.c.accent);
             let time = b
                 .minutes
                 .filter(|_| !b.plugged)
-                .map(|t| format!("   ·   ~{} ч {} мин", t / 60, t % 60))
+                .map(|t| crate::i18n::remaining(t / 60, t % 60))
                 .unwrap_or_default();
             self.text(
                 self.r(55, 55, 268, 30),
@@ -922,7 +926,7 @@ impl Panel<'_> {
             self.cv
                 .fill(area, if hot { HOT } else { CARD }, px(7, self.cv.dpi));
             self.icon(self.r(20, 119, 33, 40), "\u{e945}", self.c.accent);
-            self.text(self.r(58, 119, 211, 40), "Энергосбережение", WHITE);
+            self.text(self.r(58, 119, 211, 40), crate::i18n::energy_saver(), WHITE);
             self.cv.fill(
                 self.r(279, 129, 40, 20),
                 if b.saver { self.c.accent } else { 0x756d68 },
@@ -935,16 +939,20 @@ impl Panel<'_> {
             );
             m.hits.push((area, action));
         } else {
-            self.text(self.r(20, 55, 300, 30), "Батарея не обнаружена", SOFT);
+            self.text(
+                self.r(20, 55, 300, 30),
+                crate::i18n::no_battery_detected(),
+                SOFT,
+            );
         }
         let state = m.power_state;
         if m.brightness().is_some() {
             self.small.text(
                 self.r(20, 165, 310, 24),
                 if state.failed {
-                    "Яркость экрана  ·  Повторите попытку"
+                    crate::i18n::screen_brightness_try_again()
                 } else {
-                    "Яркость экрана"
+                    crate::i18n::screen_brightness()
                 },
                 SOFT,
                 false,
@@ -964,7 +972,7 @@ impl Panel<'_> {
                 m,
                 self.r(16, 174, 316, 40),
                 "\u{e706}",
-                "Параметры экрана",
+                crate::i18n::display_settings(),
                 Settings("ms-settings:display"),
             );
         }
@@ -974,7 +982,7 @@ impl Panel<'_> {
                 m,
                 self.r(16, y, 316, 40),
                 "\u{e765}",
-                "Динамическая подсветка",
+                crate::i18n::dynamic_lighting(),
                 Settings("ms-settings:personalization-lighting"),
             );
             y += 44;
@@ -985,7 +993,7 @@ impl Panel<'_> {
                 m,
                 self.r(16, y, 316, 40),
                 "\u{e765}",
-                "Подсветка клавиатуры",
+                crate::i18n::keyboard_backlight(),
                 Center(Page::Lighting),
             );
             y += 44;
@@ -993,14 +1001,14 @@ impl Panel<'_> {
                 m,
                 self.r(16, y, 316, 40),
                 "\u{e950}",
-                "Профиль вентиляторов",
+                crate::i18n::fan_profile(),
                 Center(Page::Modes),
             );
             y += 44;
             for (index, label, name) in [
-                (0, "Офис", "Office Mode"),
-                (1, "Баланс", "Balance Mode"),
-                (2, "Турбо", "Turbo Mode"),
+                (0, crate::i18n::office(), "Office Mode"),
+                (1, crate::i18n::balanced(), "Balance Mode"),
+                (2, crate::i18n::turbo(), "Turbo Mode"),
             ] {
                 let r = self.r(16 + 107 * index, y, 102, 34);
                 let action = Center(Page::Profile(name));
@@ -1022,7 +1030,7 @@ impl Panel<'_> {
             m,
             self.r(16, y, 316, 40),
             "\u{e713}",
-            "Питание и батарея",
+            crate::i18n::power_battery(),
             Settings("ms-settings:powersleep"),
         )
     }

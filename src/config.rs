@@ -37,6 +37,8 @@ pub enum Time {
 #[derive(Deserialize, Clone, PartialEq, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
+    #[serde(default)]
+    pub language: crate::i18n::Language,
     #[serde(default = "music_default")]
     pub music: bool,
     #[serde(default)]
@@ -88,7 +90,7 @@ fn color<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u32, D::Error> {
     if s.len() == 7 && s.starts_with('#') && s[1..].bytes().all(|c| c.is_ascii_hexdigit()) {
         return Ok(u32::from_str_radix(&s[1..], 16).unwrap().swap_bytes() >> 8);
     }
-    Err(serde::de::Error::custom("Ожидается #RRGGBB"))
+    Err(serde::de::Error::custom(crate::i18n::expected_rrggbb()))
 }
 pub const DEFAULT: &str = include_str!("default.toml");
 pub fn path() -> PathBuf {
@@ -122,26 +124,26 @@ pub fn parse(s: &str) -> Result<Config, String> {
         || c.widget_animation_ms.is_some_and(|ms| ms > 500)
         || c.inbox_animation_ms.is_some_and(|ms| ms > 500)
     {
-        return Err("Проверьте высоту, интервалы и размер шрифта в windbar.toml".into());
+        return Err(crate::i18n::invalid_dimensions().into());
     }
     if c.taskbar_transparency > 100 || c.taskbar_zoom > 40 {
-        return Err("Проверьте прозрачность и увеличение значков панели задач".into());
+        return Err(crate::i18n::invalid_taskbar().into());
     }
     if c.music_transparency > 60 {
-        return Err("Прозрачность мини-плеера должна быть от 0 до 60%".into());
+        return Err(crate::i18n::invalid_opacity().into());
     }
     if c.date == Date::Hidden && c.time == Time::Hidden {
-        return Err("Выберите формат даты или времени".into());
+        return Err(crate::i18n::missing_clock_format().into());
     }
     let mut items = Vec::new();
     for i in c.left.iter().chain(&c.right) {
         if items.contains(i) {
-            return Err("Повтор элемента".into());
+            return Err(crate::i18n::duplicate_widget().into());
         }
         items.push(*i)
     }
     if items.is_empty() {
-        return Err("Панель пуста".into());
+        return Err(crate::i18n::the_bar_is_empty().into());
     }
     Ok(c)
 }
@@ -185,6 +187,7 @@ fn encode(current: &str, c: &Config) -> Result<String, String> {
         }
         doc[key] = v;
     };
+    set("language", value(c.language.code()));
     set("date", value(format!("{:?}", c.date).to_lowercase()));
     set("time", value(format!("{:?}", c.time).to_lowercase()));
     set("weekday", value(c.weekday));
@@ -267,4 +270,16 @@ fn edit_roundtrip() {
     c.left.clear();
     c.right.clear();
     assert!(encode(DEFAULT, &c).is_err());
+}
+
+#[test]
+fn language_roundtrip_and_legacy_profile() {
+    use crate::i18n::Language::*;
+    let old = DEFAULT.replace("language = \"auto\"", "");
+    let mut c = parse(&old).unwrap();
+    assert_eq!(c.language, Auto);
+    for lang in [En, Ru, Auto] {
+        c.language = lang;
+        assert_eq!(parse(&encode(&old, &c).unwrap()).unwrap(), c);
+    }
 }

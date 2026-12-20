@@ -72,11 +72,43 @@ pub(super) unsafe fn draw(cv: &Canvas, r: RECT, c: &Config) {
         };
         cv.fill(r, BASE, 0);
         cv.fill(rect(0, 0, r.right, head), BAND, 0);
+        let ru = c.language.is_ru();
+        let months = if ru {
+            NAMES
+        } else {
+            [
+                "January",
+                "February",
+                "March",
+                "April",
+                "May",
+                "June",
+                "July",
+                "August",
+                "September",
+                "October",
+                "November",
+                "December",
+            ]
+        };
+        let weekdays = if ru {
+            WEEK
+        } else {
+            [
+                "Monday",
+                "Tuesday",
+                "Wednesday",
+                "Thursday",
+                "Friday",
+                "Saturday",
+                "Sunday",
+            ]
+        };
         let line = format!(
             "{}, {} {}",
-            WEEK[today.weekday() as usize],
+            weekdays[today.weekday() as usize],
             today.day,
-            GENITIVE[today.month as usize - 1]
+            (if ru { GENITIVE } else { months })[today.month as usize - 1]
         );
         let date_area = rect(x(17), 0, x(285), head);
         cv.text(
@@ -100,7 +132,7 @@ pub(super) unsafe fn draw(cv: &Canvas, r: RECT, c: &Config) {
         );
         if showing_body {
             cv.fill(rect(0, head - 1, r.right, head), EDGE, 0);
-            let month = format!("{} {}", NAMES[selected.month as usize - 1], selected.year);
+            let month = format!("{} {}", months[selected.month as usize - 1], selected.year);
             let heading = Canvas::weighted(cv.dc, cv.dpi, 14, 600);
             heading.text(
                 rect(x(17), head, x(243), y(109)),
@@ -152,10 +184,12 @@ pub(super) unsafe fn draw(cv: &Canvas, r: RECT, c: &Config) {
                 SelectObject(cv.dc, old);
                 DeleteObject(brush);
             }
-            for (j, label) in ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
-                .iter()
-                .enumerate()
-            {
+            let days = if ru {
+                ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
+            } else {
+                ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+            };
+            for (j, label) in days.iter().enumerate() {
                 let cx = x(26 + 47 * j as i32);
                 small.text(
                     rect(cx - x(22), y(111), cx + x(22), y(148)),
@@ -175,9 +209,9 @@ pub(super) unsafe fn draw(cv: &Canvas, r: RECT, c: &Config) {
                     .as_secs_f64()
                     .ceil() as u64;
                 let label = if state.session.is_some() {
-                    "Фокус"
+                    crate::i18n::focus()
                 } else {
-                    "Таймер"
+                    crate::i18n::timer()
                 };
                 cv.text(
                     btn(14, 202),
@@ -186,12 +220,12 @@ pub(super) unsafe fn draw(cv: &Canvas, r: RECT, c: &Config) {
                     false,
                     DT_LEFT,
                 );
-                button(Focus, btn(211, 319), "Остановить", false, true);
+                button(Focus, btn(211, 319), crate::i18n::stop(), false, true);
             } else {
                 button(Adjust(-5), btn(17, 41), "\u{e738}", true, true);
                 cv.text(
                     btn(42, 121),
-                    &format!("{} мин", state.minutes),
+                    &crate::i18n::minutes(state.minutes),
                     WHITE,
                     false,
                     DT_CENTER,
@@ -199,7 +233,13 @@ pub(super) unsafe fn draw(cv: &Canvas, r: RECT, c: &Config) {
                 button(Adjust(5), btn(122, 146), "\u{e710}", true, true);
                 button(Focus, btn(211, 319), "", false, true);
                 icons.text(btn(214, 234), "\u{e768}", WHITE, true, DT_CENTER);
-                small.text(btn(232, 315), "Фокусировка", WHITE, false, DT_CENTER);
+                small.text(
+                    btn(232, 315),
+                    crate::i18n::focus_session(),
+                    WHITE,
+                    false,
+                    DT_CENTER,
+                );
             }
             let rad = (x(21)).min(y(21));
             for j in 0..42 {

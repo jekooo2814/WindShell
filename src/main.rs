@@ -3,6 +3,7 @@ mod audio;
 mod calendar;
 mod config;
 mod control_center;
+mod i18n;
 mod motion;
 mod network;
 mod picker;
@@ -120,6 +121,7 @@ fn worker(target: isize, rx: mpsc::Receiver<(u64, bool)>) {
     }
 }
 fn apply(c: Config) {
+    i18n::set_language(c.language);
     music::enable(c.music);
     notifications::enable(c.left.contains(&Item::Bell) || c.right.contains(&Item::Bell));
     let gpu = c.left.contains(&Item::Gpu) || c.right.contains(&Item::Gpu);
@@ -146,7 +148,7 @@ unsafe fn shell(target: &str) {
     ) as usize
         <= 32
     {
-        error("Windows не удалось открыть выбранный раздел.")
+        error(crate::i18n::open_failed())
     }
 }
 unsafe fn apply_panel(c: Config) {
@@ -300,12 +302,17 @@ unsafe fn click(b: &Bar, i: Item, r: RECT) {
     show_popup(b, i, render::rect(x, y, x + width, y + h), false);
 }
 unsafe fn show_popup(b: &Bar, i: Item, bounds: RECT, settings: bool) {
-    let title = if settings {
-        w!("Настройки Windbar")
+    let title = wide(if settings {
+        i18n::windbar_settings()
     } else {
-        w!("Windbar Details")
-    };
-    let hwnd = window(title, b.hwnd, WS_EX_TOPMOST | WS_EX_LAYERED, bounds);
+        "Windbar Details"
+    });
+    let hwnd = window(
+        title.as_ptr(),
+        b.hwnd,
+        WS_EX_TOPMOST | WS_EX_LAYERED,
+        bounds,
+    );
     if hwnd.is_null() {
         return;
     }
@@ -493,7 +500,7 @@ unsafe fn rebuild() {
         b.position();
     }
     if BARS.with_borrow(Vec::is_empty) {
-        error("Не удалось зарегистрировать панель в Explorer.");
+        error(crate::i18n::registration_failed());
         PostQuitMessage(1);
     }
 }

@@ -228,7 +228,7 @@ fn bluetooth() -> Vec<Entry> {
 fn discover(
     mut items: Vec<Entry>,
     alive: impl Fn() -> bool,
-    send: impl Fn(Vec<Entry>, &'static str, bool),
+    send: impl Fn(Vec<Entry>, Notice, bool),
 ) {
     use windows::{Devices::Enumeration::DeviceWatcher, Foundation::TypedEventHandler};
     let (tx, rx) = mpsc::channel();
@@ -275,7 +275,7 @@ fn discover(
                     quality: 0,
                     connected: false,
                 });
-                send(items.clone(), "Поиск…", false);
+                send(items.clone(), Notice::Searching, false);
             }
         }
     }
@@ -283,7 +283,7 @@ fn discover(
         let _ = watcher.Stop();
         let _ = watcher.RemoveAdded(token);
     }
-    send(items, "", false);
+    send(items, Notice::None, false);
 }
 fn pair(id: &str) -> bool {
     use windows::Devices::Enumeration::DeviceInformationKind;
@@ -304,20 +304,44 @@ fn pair(id: &str) -> bool {
         )
     })
 }
+#[derive(Clone, Copy, Default, PartialEq)]
+pub enum Notice {
+    #[default]
+    None,
+    Searching,
+    Waiting,
+    Failed,
+    Scanning,
+    LocationRequired,
+    Unavailable,
+}
+impl Notice {
+    pub fn text(self) -> &'static str {
+        match self {
+            Self::None => "",
+            Self::Searching => crate::i18n::searching(),
+            Self::Waiting => crate::i18n::please_wait(),
+            Self::Failed => crate::i18n::connection_failed(),
+            Self::Scanning => crate::i18n::scanning_for_networks(),
+            Self::LocationRequired => crate::i18n::allow_location_access(),
+            Self::Unavailable => crate::i18n::network_list_unavailable(),
+        }
+    }
+}
 #[derive(Default)]
 pub struct Picker {
     pub bt: bool,
     pub items: Vec<Entry>,
     pub selected: Option<Target>,
     pub busy: bool,
-    pub notice: &'static str,
+    pub notice: Notice,
     pub first: usize,
     pub visible: usize,
 }
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 struct Reply {
     items: Vec<Entry>,
-    notice: &'static str,
+    notice: Notice,
     busy: bool,
 }
 static MAIL: Mutex<Option<(u64, Reply)>> = Mutex::new(None);
@@ -331,9 +355,9 @@ impl Picker {
         let bt = self.bt;
         self.busy = true;
         self.notice = if change.is_some() {
-            "Подождите…"
+            Notice::Waiting
         } else {
-            "Поиск…"
+            Notice::Searching
         };
         std::thread::spawn(move || unsafe {
             let alive = || GENERATION.load(Ordering::Relaxed) == generation;
@@ -390,10 +414,10 @@ impl Picker {
                             .any(|v| v.target == e.target && v.connected == e.connected)
                     });
                 if !failed && alive() {
-                    send(items.clone(), "Поиск…", false);
+                    send(items.clone(), Notice::Searching, false);
                     discover(items, alive, send);
                 } else {
-                    send(items, "Сбой подключения", false)
+                    send(items, Notice::Failed, false)
                 }
             } else {
                 let result = Client::open().and_then(|client| {
@@ -413,16 +437,16 @@ impl Picker {
                                 .any(|v| same_network(&v.target, &e.target) && v.connected)
                                 != e.connected
                             {
-                                send(items, "", false);
+                                send(items, Notice::None, false);
                                 return Ok(());
                             }
                         }
-                        send(client.list(false)?, "Сбой подключения", false);
+                        send(client.list(false)?, Notice::Failed, false);
                     } else {
-                        send(client.list(true)?, "Поиск сетей…", false);
+                        send(client.list(true)?, Notice::Scanning, false);
                         std::thread::sleep(Duration::from_secs(3));
                         if alive() {
-                            send(client.list(false)?, "", false)
+                            send(client.list(false)?, Notice::None, false)
                         }
                     }
                     Ok(())
@@ -431,9 +455,9 @@ impl Picker {
                     send(
                         vec![],
                         if code == ERROR_ACCESS_DENIED {
-                            "Разрешите доступ к геолокации"
+                            Notice::LocationRequired
                         } else {
-                            "Список сетей недоступен"
+                            Notice::Unavailable
                         },
                         false,
                     )

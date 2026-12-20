@@ -29,6 +29,16 @@ pub struct Network {
     pub rates: Option<(u32, u32)>,
     pub failed: bool,
 }
+impl Network {
+    pub fn label(&self) -> &'static str {
+        match self.kind {
+            "Offline" => crate::i18n::offline(),
+            "Cellular" => crate::i18n::cellular(),
+            "Network" => crate::i18n::network(),
+            other => other,
+        }
+    }
+}
 pub enum Command {
     Refresh,
     Toggle(bool, bool),
@@ -143,7 +153,7 @@ fn connected() -> Vec<String> {
 }
 fn read(radios: &[Radio], failed: bool) -> (Network, Option<ConnectionProfile>) {
     let mut s = Network {
-        kind: "Нет сети",
+        kind: "Offline",
         failed,
         ..Default::default()
     };
@@ -184,8 +194,8 @@ fn read(radios: &[Radio], failed: bool) -> (Network, Option<ConnectionProfile>) 
     }
     s.kind = match p.NetworkAdapter().and_then(|a| a.IanaInterfaceType()).ok() {
         Some(6) => "Ethernet",
-        Some(243 | 244) => "Мобильная сеть",
-        _ => "Сеть",
+        Some(243 | 244) => "Cellular",
+        _ => "Network",
     };
     (s, None)
 }

@@ -6,7 +6,7 @@ A native Windows 11 desktop companion built with Rust and Win32. **Windbar** put
 
 ![Windbar with CPU, GPU and memory meters above Desktop Launcher and its searchable grid](docs/images/launcher.png)
 
-The current interface is in Russian. These screenshots use the native renderer with sample files, media and system readings.
+WindShell supports **English and Russian**. In Auto mode, it uses Russian when the Windows display language is Russian and English otherwise. The screenshots use the native renderer with sample files, media and system readings.
 
 ## Build and run
 
@@ -21,7 +21,7 @@ cargo build --release --locked
 
 **On first launch**, Windbar reserves space along the top of each screen. Once it has read Explorer’s desktop list, it temporarily hides the desktop icons. Your files stay in their original locations. To try the bar with icons visible, add `--safe` to the launch command.
 
-Right-click the bar or select the four dots to open the menu. Choose **Закрыть панель** to quit and restore the icons. If Windbar stopped unexpectedly, run `.\target\release\windbar.exe --safe` to restore them and load the built-in profile.
+Right-click the bar or select the four dots to open the menu. Choose **Exit Windbar** to quit and restore the icons. If Windbar stopped unexpectedly, run `.\target\release\windbar.exe --safe` to restore them and load the built-in profile.
 
 ## Keyboard shortcuts
 
@@ -50,25 +50,27 @@ The launcher also opens from the Windbar menu. It refreshes on open and every tw
 
 ## Settings
 
-Open **Настройки Windbar** from the four-dot menu. Preview changes, then choose **Применить** to save or **Отмена** to cancel.
+Open **Windbar settings** from the four-dot menu. Use **Auto**, **EN** or **RU** at the bottom to preview the language. Choose **Apply** to save your changes or **Cancel** to discard them.
+
+If the menu opens in Russian, choose **Настройки Windbar** → **EN** → **Apply**. The language is stored in `windbar.toml` as `language = "auto"`, `"en"` or `"ru"`. Older profiles default to Auto.
 
 <img src="docs/images/settings.png" width="720" alt="Windbar settings showing the bar preview, dimensions, refresh interval and color controls">
 
 | Tab | What you can change |
 | --- | --- |
-| Вид | Bar height, typography, spacing, colors and refresh interval |
-| Виджеты | Widget visibility, order and placement |
-| Часы | Date, weekday, time format and seconds |
-| Нагрузка | Usage meters and temperature labels |
-| Анимации | Transition and hover timing |
-| Музыка | Mini-player transparency, artist label and controls |
-| Панель задач | Windows taskbar background transparency and icon zoom on hover |
+| Style | Bar height, typography, spacing, colors and refresh interval |
+| Widgets | Widget visibility, order and placement |
+| Clock | Date, weekday, time format and seconds |
+| Metrics | Usage meters and temperature labels |
+| Motion | Transition and hover timing |
+| Music | Mini-player transparency, artist label and controls |
+| Taskbar | Windows taskbar background transparency and icon zoom on hover |
 
 The [default configuration](src/default.toml) is embedded in the executable. Windbar reads `windbar.toml` beside the executable or, during development, an existing profile in the project root. Your local profile is ignored by Git.
 
 ### Optional Windows taskbar effects
 
-Both effects are off by default. Choose **Без фона** for a transparent background or set icon zoom up to 40%. Enabling either effect writes a bundled DLL beside the executable and loads it into Explorer through XAML Diagnostics. This requires a writable directory and a compatible Windows 11 taskbar layout. Disabling the effects or quitting Windbar restores the appearance. The module can remain loaded until Explorer restarts.
+Both effects are off by default. Choose **Transparent** for a transparent background or set icon zoom up to 40%. Enabling either effect writes a bundled DLL beside the executable and loads it into Explorer through XAML Diagnostics. This requires a writable directory and a compatible Windows 11 taskbar layout. Disabling the effects or quitting Windbar restores the appearance. The module can remain loaded until Explorer restarts.
 
 ## Development
 
@@ -76,6 +78,8 @@ Both effects are off by default. Choose **Без фона** for a transparent ba
 cargo test --locked
 cargo clippy --locked --all-targets -- -D warnings
 ```
+
+Run `cargo test readme_screenshots -- --ignored` to render sample screenshots at 100% and 150% scaling in `target/screenshots`.
 
 The optional [desktop smoke test](benchmarks/smoke.ps1) starts and stops the release build and saves screenshots under `target`. Run it with the default profile on a single display. Some integration tests require a live Windows session and are skipped by default.
 

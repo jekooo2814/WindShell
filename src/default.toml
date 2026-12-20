@@ -26,3 +26,4 @@ music_volume = true
 # Нижняя панель задач Windows
 taskbar_transparency = 0
 taskbar_zoom = 0
+language = "auto"

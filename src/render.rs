@@ -53,6 +53,16 @@ const MONTH: [&str; 12] = [
     "нояб.",
     "дек.",
 ];
+fn short_month(c: &Config, month: u16) -> &'static str {
+    let months = if c.language.is_ru() {
+        MONTH
+    } else {
+        [
+            "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+        ]
+    };
+    months[month as usize - 1]
+}
 fn percent(n: Option<u32>) -> String {
     n.map_or_else(|| "—".into(), |v| format!("{v}%"))
 }
@@ -60,11 +70,16 @@ fn clock_text(c: &Config, t: SYSTEMTIME) -> String {
     use config::{Date, Time};
     let mut parts = vec![];
     if c.weekday {
-        parts.push(["вс", "пн", "вт", "ср", "чт", "пт", "сб"][t.wDayOfWeek as usize].to_string())
+        let days = if c.language.is_ru() {
+            ["вс", "пн", "вт", "ср", "чт", "пт", "сб"]
+        } else {
+            ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+        };
+        parts.push(days[t.wDayOfWeek as usize].to_string())
     }
     let (d, m, y) = (t.wDay, t.wMonth, t.wYear);
     match c.date {
-        Date::Short => parts.push(format!("{d} {}", MONTH[m as usize - 1])),
+        Date::Short => parts.push(format!("{d} {}", short_month(c, m))),
         Date::Numeric => parts.push(format!("{d:02}.{m:02}")),
         Date::Full => parts.push(format!("{d:02}.{m:02}.{y}")),
         Date::Iso => parts.push(format!("{y}-{m:02}-{d:02}")),
@@ -545,19 +560,19 @@ impl Canvas {
         let area = |x, y, w, h| rect(p(x), p(y), p(x + w), p(y + h));
         let (title, value, detail) = match i {
             Cpu => (
-                "Процессор",
+                crate::i18n::processor(),
                 s.cpu,
-                format!("Логических процессоров  ·  {}", processors()),
+                crate::i18n::logical_processors(processors()),
             ),
-            Gpu => ("Графика", s.gpu, "Самый загруженный движок".into()),
+            Gpu => (
+                crate::i18n::graphics(),
+                s.gpu,
+                crate::i18n::busiest_engine().into(),
+            ),
             _ => (
-                "Память",
+                crate::i18n::memory(),
                 s.ram,
-                format!(
-                    "{:.1} из {:.1} ГиБ",
-                    s.used_mb as f64 / 1024.,
-                    s.total_mb as f64 / 1024.
-                ),
+                crate::i18n::memory_usage(s.used_mb as f64 / 1024., s.total_mb as f64 / 1024.),
             ),
         };
         self.text(area(18, 12, 175, 26), title, 0xf6f3f2, false, DT_LEFT);
@@ -579,7 +594,7 @@ impl Canvas {
             if value.is_some() {
                 &detail
             } else {
-                "Нет данных счётчика"
+                crate::i18n::no_counter_data()
             },
             c.foreground,
             false,
@@ -872,7 +887,7 @@ impl Canvas {
             };
             title.text(
                 rect(p(18), 0, w - p(152), p(58)),
-                "Уведомления",
+                crate::i18n::notifications(),
                 white,
                 false,
                 DT_LEFT,
@@ -889,22 +904,22 @@ impl Canvas {
                 _ => {
                     let (text, action) = match state {
                         State::Permission => (
-                            "Разрешите Windbar читать уведомления",
-                            Some(("Разрешить", Action::Permission)),
+                            crate::i18n::allow_windbar_to_read_notifications(),
+                            Some((crate::i18n::allow(), Action::Permission)),
                         ),
                         State::Denied => (
-                            "Windows закрыла доступ к уведомлениям",
-                            Some(("Параметры доступа", Action::Settings)),
+                            crate::i18n::windows_blocked_notification_access(),
+                            Some((crate::i18n::privacy_settings(), Action::Settings)),
                         ),
                         State::Unavailable => (
-                            "Не удалось получить уведомления",
-                            Some(("Повторить", Action::Refresh)),
+                            crate::i18n::could_not_load_notifications(),
+                            Some((crate::i18n::retry(), Action::Refresh)),
                         ),
-                        State::Loading => ("Загрузка…", None),
+                        State::Loading => (crate::i18n::loading(), None),
                         State::Ready(_) if center.view.error => {
-                            ("Часть уведомлений недоступна", None)
+                            (crate::i18n::some_notifications_are_unavailable(), None)
                         }
-                        _ => ("Уведомлений пока нет", None),
+                        _ => (crate::i18n::no_notifications_yet(), None),
                     };
                     let y = r.bottom / 2;
                     title.text(
@@ -936,20 +951,20 @@ impl Canvas {
                 let y = r.bottom / 2;
                 self.text(
                     rect(0, y - p(50), w, y - p(16)),
-                    &format!("Удалить уведомления ({}) и из Windows?", keys.len()),
+                    &crate::i18n::confirm_clear(keys.len()),
                     white,
                     false,
                     DT_CENTER,
                 );
                 button(
                     rect(w / 2 - p(116), y, w / 2 - p(4), y + p(34)),
-                    "Отмена",
+                    crate::i18n::cancel(),
                     Action::Cancel,
                     false,
                 );
                 button(
                     rect(w / 2 + p(4), y, w / 2 + p(116), y + p(34)),
-                    "Удалить",
+                    crate::i18n::clear(),
                     Action::Confirm,
                     false,
                 );
@@ -957,7 +972,7 @@ impl Canvas {
             }
             button(
                 rect(w - p(160), p(13), w - p(56), p(45)),
-                "Удалить все",
+                crate::i18n::clear_all(),
                 Action::Clear,
                 false,
             );
@@ -1081,9 +1096,9 @@ impl Canvas {
                 self.fill(rect(w - p(7), y, w - p(4), y + thumb), 0x726760, p(2));
             }
             let footer = if center.view.error {
-                "Часть операций недоступна".into()
+                crate::i18n::some_actions_are_unavailable().into()
             } else {
-                format!("В центре Windows  ·  {}", list.len())
+                crate::i18n::notification_count(list.len())
             };
             small.text(
                 rect(p(18), bottom, w - p(18), r.bottom),
@@ -1262,6 +1277,12 @@ fn clock_formats() {
         wSecond: 8,
         ..Default::default()
     };
+    c.language = crate::i18n::Language::En;
+    assert_eq!(clock_text(&c, t), "3 May 00:04");
+    c.weekday = true;
+    assert_eq!(clock_text(&c, t), "Sun 3 May 00:04");
+    c.weekday = false;
+    c.language = crate::i18n::Language::Ru;
     assert_eq!(clock_text(&c, t), "3 мая 00:04");
     c.time = Time::H12;
     c.seconds = true;

@@ -600,7 +600,7 @@ unsafe fn draw(cv: &Canvas, r: RECT, s: &mut State) {
     input.text(
         rect(x + p(56), search.top, end - p(55), search.bottom),
         if empty {
-            "Начните вводить название файла, папки или приложения"
+            crate::i18n::launcher_search()
         } else {
             &s.query
         },
@@ -630,9 +630,9 @@ unsafe fn draw(cv: &Canvas, r: RECT, s: &mut State) {
     let start = s.selected / page * page;
     let section = Canvas::weighted(cv.dc, cv.dpi, 16, 600);
     let label = if empty {
-        "Рабочий стол"
+        crate::i18n::desktop()
     } else {
-        "Результаты поиска"
+        crate::i18n::search_results()
     };
     section.text(
         rect(x, top - p(46), end, top - p(13)),
@@ -654,11 +654,11 @@ unsafe fn draw(cv: &Canvas, r: RECT, s: &mut State) {
         input.text(
             rect(x, top, end, footer),
             if !s.loaded {
-                "Загрузка…"
+                crate::i18n::loading()
             } else if empty {
-                "Рабочий стол пуст"
+                crate::i18n::your_desktop_is_empty()
             } else {
-                "Ничего не найдено"
+                crate::i18n::no_results_found()
             },
             sub,
             false,
@@ -734,7 +734,7 @@ unsafe fn draw(cv: &Canvas, r: RECT, s: &mut State) {
     let foot = rect(x, footer, end, r.bottom - p(14));
     small.text(
         foot,
-        "← ↑ ↓ →   Выбрать       Enter   Открыть       Esc   Закрыть",
+        crate::i18n::launcher_keys(),
         sub,
         false,
         DT_LEFT | DT_END_ELLIPSIS,
@@ -784,3 +784,7 @@ fn launcher_easing() {
         assert_eq!(rise(1., 1., dpi), 0);
     }
 }
+
+#[cfg(test)]
+#[path = "screenshots.rs"]
+mod screenshots;
