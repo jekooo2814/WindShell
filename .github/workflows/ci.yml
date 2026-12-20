@@ -1,0 +1,47 @@
+name: Windows CI and releases
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      stable:
+        description: Publish a stable release (requires a 1.x or later series on main)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      builds: ${{ steps.plan.outputs.builds }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s scripts
+      - id: plan
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: python3 -B scripts/version.py --github --before "$BEFORE"
+
+  windows:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        build: ${{ fromJSON(needs.plan.outputs.builds) }}
+    uses: ./.github/workflows/windows.yml
+    permissions:
+      contents: write
+    with:
+      sha: ${{ matrix.build.sha }}
+      version: ${{ matrix.build.version }}
+      number: ${{ matrix.build.number }}
+      stable: ${{ inputs.stable == true }}

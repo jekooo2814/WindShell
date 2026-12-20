@@ -1,9 +1,11 @@
-# 0.1.0
+# Changelog
 
-Первый прототип AppBar с реальными CPU, GPU и RAM, часами, календарём, карточками показателей, меню и редактируемым профилем TOML. Добавлены модульные тесты и сценарий проверки в сеансе Windows.
+## 0.1.1
 
-Добавлены WinRT-центр уведомлений, локальный счётчик, группировка, прокрутка, обновление и удаление с синхронизацией с Windows.
+- Add contributor guidelines, a pull request template and a private security reporting channel.
+- Check pull requests on Windows and publish versioned Windows x64 preview builds from main.
 
-Объединены анимации календаря и уведомлений. Добавлены шесть недель календаря, переключение месяца, клавиатурное управление, сворачивание и таймер фокусировки.
+## 0.1.0
 
-Добавлены панели сети и беспроводной связи, устройств звука и батареи. Главное меню переведено на общий механизм анимации. Сглажены круги календаря, меню и регуляторов.
+- Introduce Windbar with system metrics, controls, a calendar, notifications, media playback and configurable widgets.
+- Add Desktop Launcher, optional taskbar effects and English and Russian interfaces.

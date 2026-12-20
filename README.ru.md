@@ -1,6 +1,6 @@
 # WindShell · Windbar
 
-[English](README.md)
+[English](README.md) · [Сборки Windows x64](https://github.com/newtsocute/WindShell/releases) · [Правила для разработчиков](CONTRIBUTING.md) · [Версии](docs/RELEASING.md) · [Безопасность](docs/SECURITY.md)
 
 Нативная верхняя панель для Windows 11. Работает рядом с Explorer. Рабочий стол и обои остаются прежними.
 

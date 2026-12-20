@@ -8,6 +8,10 @@ A native Windows 11 desktop companion built with Rust and Win32. **Windbar** put
 
 WindShell supports **English and Russian**. In Auto mode, it uses Russian when the Windows display language is Russian and English otherwise. The screenshots use the native renderer with sample files, media and system readings.
 
+## Download a preview
+
+Open [GitHub Releases](https://github.com/newtsocute/WindShell/releases), download the Windows x64 ZIP, extract it to a writable folder and run `windbar.exe`. Previews are unsigned. Each successful main build in the 0.x series gets a pre-release and a SHA-256 checksum.
+
 ## Build and run
 
 Use Windows 11 x64, stable Rust with the MSVC toolchain, and Visual Studio 2022 Build Tools with **Desktop development with C++** and a Windows SDK that includes C++/WinRT.
@@ -73,6 +77,8 @@ The [default configuration](src/default.toml) is embedded in the executable. Win
 Both effects are off by default. Choose **Transparent** for a transparent background or set icon zoom up to 40%. Enabling either effect writes a bundled DLL beside the executable and loads it into Explorer through XAML Diagnostics. This requires a writable directory and a compatible Windows 11 taskbar layout. Disabling the effects or quitting Windbar restores the appearance. The module can remain loaded until Explorer restarts.
 
 ## Development
+
+[Contribution guidelines](CONTRIBUTING.md) · [Versioning and releases](docs/RELEASING.md) · [Security policy](docs/SECURITY.md) · [CI runs](https://github.com/newtsocute/WindShell/actions/workflows/ci.yml)
 
 ```powershell
 cargo test --locked
